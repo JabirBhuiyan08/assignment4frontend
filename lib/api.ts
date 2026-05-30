@@ -84,7 +84,7 @@ export const tutorsApi = {
   getAvailability: (tutorId: string) =>
     fetchApi<import('@/types').Availability[]>(`/availability?tutorId=${tutorId}`),
 
-  updateAvailability: (tutorId: string, data: { subjectId: string; name: string; description: string; dayOfWeek: string; startTime: string; endTime: string; slotDuration: string; isActive: boolean }[]) =>
+  updateAvailability: (tutorId: string, data: { subjectId: string; name: string; description: string; dayOfWeek: string; startTime: string; endTime: string; slotDuration: string; isActive: boolean; priceAmount?: number; currency?: string }[]) =>
     fetchApi<import('@/types').Availability[]>(`/availability`, {
       method: 'POST',
       body: JSON.stringify({ tutorId, slots: data }),
@@ -118,6 +118,12 @@ export const bookingsApi = {
   getAll: () => fetchApi<import('@/types').Booking[]>('/booking'),
 
   getById: (id: string) => fetchApi<import('@/types').Booking>(`/booking/${id}`),
+
+  update: (id: string, data: { date?: string; duration?: string; location?: string }) =>
+    fetchApi<import('@/types').Booking>(`/booking/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
 };
 
 // Categories API
@@ -151,4 +157,33 @@ export const reviewsApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+};
+
+// Payments API (Stripe)
+export interface CreateCheckoutSessionData {
+  amount: number;
+  currency?: string;
+  successUrl: string;
+  cancelUrl: string;
+  productName?: string;
+  quantity?: number;
+  metadata?: Record<string, string>;
+  customerEmail?: string;
+  priceId?: string;
+}
+
+export interface CheckoutSessionResponse {
+  id: string;
+  url: string;
+}
+
+export const paymentsApi = {
+  createCheckoutSession: (data: CreateCheckoutSessionData) =>
+    fetchApi<CheckoutSessionResponse>('/payments/checkout', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getPublishableKey: () =>
+    fetchApi<{ publishableKey: string }>('/payments/config'),
 };

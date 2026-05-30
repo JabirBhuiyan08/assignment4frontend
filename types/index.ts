@@ -75,6 +75,8 @@ export interface Availability {
   endTime: string;
   slotDuration: string;
   isActive: boolean;
+  priceAmount?: number | null;
+  currency?: string | null;
   createdAt: string;
   tutor?: Tutor;
   subject?: Subject;
