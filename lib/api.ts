@@ -150,13 +150,28 @@ export const categoriesApi = {
 
 // Reviews API
 export const reviewsApi = {
-  getAll: () => fetchApi<import('@/types').Review[]>('/reviews'),
+  getAll: (filters?: { isApproved?: boolean; limit?: number }) => {
+    const params = new URLSearchParams();
+    if (filters?.isApproved !== undefined) params.append('isApproved', filters.isApproved.toString());
+    if (filters?.limit) params.append('limit', filters.limit.toString());
+    return fetchApi<import('@/types').Review[]>(`/reviews?${params.toString()}`);
+  },
 
   create: (data: { bookingId: string; tutorId: string; rating: number; comment?: string }) =>
     fetchApi<import('@/types').Review>('/reviews', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+};
+
+// Stats API
+export const statsApi = {
+  getHomePageStats: () => fetchApi<{
+    studentCount: number;
+    tutorCount: number;
+    satisfactionRate: number;
+    totalReviews: number;
+  }>('/stats/home'),
 };
 
 // Payments API (Stripe)

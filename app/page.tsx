@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { TutorCard } from '@/components/TutorCard';
-import { tutorsApi } from '@/lib/api';
-import { TutorWithRating } from '@/types';
+import { tutorsApi, statsApi, reviewsApi } from '@/lib/api';
+import { TutorWithRating, Review } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 
@@ -19,6 +19,18 @@ export default function Home() {
   const { data: featuredTutors = [], isLoading: loading } = useQuery({
     queryKey: ['featured-tutors'],
     queryFn: () => tutorsApi.getAll({}),
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ['home-stats'],
+    queryFn: () => statsApi.getHomePageStats(),
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+  });
+
+  const { data: testimonials = [] } = useQuery({
+    queryKey: ['testimonials'],
+    queryFn: () => reviewsApi.getAll({ isApproved: true, limit: 3 }),
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   const handleSearch = (e: React.FormEvent) => {
@@ -106,17 +118,23 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
             <div className="flex flex-col items-center">
               <Medal className="h-10 w-10 text-primary mb-3" />
-              <h3 className="text-2xl font-bold text-primary">10K+</h3>
+              <h3 className="text-2xl font-bold text-primary">
+                {stats?.studentCount ? `${stats.studentCount.toLocaleString()}+` : '0'}
+              </h3>
               <p className="text-muted-foreground">Students Helped</p>
             </div>
             <div className="flex flex-col items-center">
               <UsersIcon className="h-10 w-10 text-primary mb-3" />
-              <h3 className="text-2xl font-bold text-primary">2K+</h3>
+              <h3 className="text-2xl font-bold text-primary">
+                {stats?.tutorCount ? `${stats.tutorCount.toLocaleString()}+` : '0'}
+              </h3>
               <p className="text-muted-foreground">Expert Tutors</p>
             </div>
             <div className="flex flex-col items-center">
               <ShieldCheck className="h-10 w-10 text-primary mb-3" />
-              <h3 className="text-2xl font-bold text-primary">98%</h3>
+              <h3 className="text-2xl font-bold text-primary">
+                {stats?.satisfactionRate ? `${stats.satisfactionRate}%` : 'N/A'}
+              </h3>
               <p className="text-muted-foreground">Satisfaction Rate</p>
             </div>
             <div className="flex flex-col items-center">
@@ -278,61 +296,55 @@ export default function Home() {
           <h2 className="text-3xl font-bold text-center mb-12">
             What Students Say
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* Testimonial 1 */}
-            <Card className="h-full p-8 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="space-y-6">
-                <p className="text-muted-foreground italic">
-                  SkillBridge helped me improve my calculus grade from a C to an A. My tutor was patient, knowledgeable, and always available when I needed help.
-                </p>
-                <div className="flex items-center gap-4">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-primary font-semibold">JS</span>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Jamal Smith</h3>
-                    <p className="text-sm text-muted-foreground">High School Student</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Testimonial 2 */}
-            <Card className="h-full p-8 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="space-y-6">
-                <p className="text-muted-foreground italic">
-                  As a working professional, I needed flexible scheduling for my Spanish lessons. SkillBridge made it easy to find a tutor who fit my busy schedule.
-                </p>
-                <div className="flex items-center gap-4">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-primary font-semibold">MC</span>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Maria Chen</h3>
-                    <p className="text-sm text-muted-foreground">Working Professional</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Testimonial 3 */}
-            <Card className="h-full p-8 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="space-y-6">
-                <p className="text-muted-foreground italic">
-                  The progress tracking feature is amazing! I can see exactly how I m improving over time and what areas need more focus.
-                </p>
-                <div className="flex items-center gap-4">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-primary font-semibold">TK</span>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Taylor Kim</h3>
-                    <p className="text-sm text-muted-foreground">College Student</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          {testimonials.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {testimonials.map((review) => (
+                <Card key={review.id} className="h-full p-8 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                  <CardContent className="space-y-6">
+                    <div className="flex items-center gap-1 mb-3">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`h-4 w-4 ${
+                            i < review.rating
+                              ? 'fill-yellow-400 text-yellow-400'
+                              : 'text-gray-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-muted-foreground italic">
+                      {review.comment || 'Great experience with this tutor!'}
+                    </p>
+                    <div className="flex items-center gap-4">
+                      <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span className="text-primary font-semibold">
+                          {review.student?.name?.charAt(0).toUpperCase() || 'S'}
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">{review.student?.name || 'Anonymous Student'}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(review.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16">
+              <Star className="h-12 w-12 mx-auto text-muted-foreground mb-6" />
+              <h3 className="text-lg font-semibold mb-4">No Reviews Yet</h3>
+              <p className="text-muted-foreground max-w-lg mx-auto">
+                Be one of the first students to share your learning experience!
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
